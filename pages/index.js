@@ -11,7 +11,14 @@ const lines = [...Array(32)].map((_, i) => 'B' + (i + 1 < 10 ? '0' + (i + 1) : i
 
 export default function Dashboard() {
   const { user, loading, signOut } = useAuth()
-  const [stats, setStats] = useState({})
+  const [stats, setStats] = useState({
+    total3D: 0,
+    approvedAtt: 0,
+    totalBalance: 0,
+    activePOs: 0,
+    totalDefects: 0,
+    balancingCount: 0,
+  });
   const [sheetsData, setSheetsData] = useState({})
   const [toast, setToast] = useState({ message: '', visible: false })
 
