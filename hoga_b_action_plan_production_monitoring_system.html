@@ -1,0 +1,1772 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HOGA B - Action Plan & Production Monitoring System</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        navy: {
+                            800: '#1e293b',
+                            900: '#0f172a',
+                            950: '#090d16',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom scrollbar for sleek industrial table scrolling */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        .table-sticky-header th {
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+        /* Sidebar collapsed state styling (Desktop >= 1024px) */
+        @media (min-width: 1024px) {
+            #app-sidebar.sidebar-collapsed {
+                width: 4.5rem; /* ~72px icon rail */
+            }
+            #app-sidebar.sidebar-collapsed .sidebar-text,
+            #app-sidebar.sidebar-collapsed .sidebar-badge,
+            #app-sidebar.sidebar-collapsed .sidebar-footer-info,
+            #app-sidebar.sidebar-collapsed .sidebar-section-label {
+                display: none;
+            }
+            #app-sidebar.sidebar-collapsed .sidebar-brand-wrap {
+                justify-content: center;
+                padding-left: 0;
+                padding-right: 0;
+            }
+            #app-sidebar.sidebar-collapsed .tab-btn {
+                justify-content: center;
+                padding-left: 0;
+                padding-right: 0;
+            }
+            #app-sidebar.sidebar-collapsed .sidebar-footer-btn {
+                justify-content: center;
+                padding-left: 0;
+                padding-right: 0;
+            }
+            #app-sidebar.sidebar-collapsed #sidebar-collapse-chevron {
+                transform: rotate(180deg);
+            }
+        }
+        /* Custom Tooltip on Collapsed Sidebar Icons */
+        .sidebar-tooltip {
+            visibility: hidden;
+            opacity: 0;
+            transition: opacity 0.15s ease, transform 0.15s ease;
+            transform: translateX(-4px);
+        }
+        @media (min-width: 1024px) {
+            #app-sidebar.sidebar-collapsed .tab-btn:hover .sidebar-tooltip,
+            #app-sidebar.sidebar-collapsed .sidebar-footer-btn:hover .sidebar-tooltip {
+                visibility: visible;
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-800 font-sans antialiased min-h-screen flex overflow-x-hidden">
+
+    <!-- Mobile / Tablet Backdrop Overlay -->
+    <div id="sidebar-backdrop" onclick="toggleSidebar(false)"
+         class="fixed inset-0 z-40 bg-slate-900/60 backdrop-blur-xs hidden lg:hidden transition-opacity"></div>
+
+    <!-- ===================================================================== -->
+    <!-- COLLAPSIBLE LEFT SIDEBAR NAVIGATION                                   -->
+    <!-- ===================================================================== -->
+    <aside id="app-sidebar"
+           class="fixed lg:sticky top-0 left-0 z-50 h-screen w-64 bg-slate-900 text-slate-200 border-r border-slate-800 flex flex-col shrink-0 transition-all duration-300 -translate-x-full lg:translate-x-0 shadow-xl lg:shadow-none">
+
+        <!-- Sidebar Brand Header -->
+        <div class="h-16 px-4 border-b border-slate-800 flex items-center justify-between sidebar-brand-wrap shrink-0">
+            <div class="flex items-center gap-3 overflow-hidden">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-blue-500/25 shrink-0 font-extrabold text-white text-sm tracking-tight">
+                    HB
+                </div>
+                <div class="sidebar-text min-w-0">
+                    <div class="flex items-center gap-1.5">
+                        <span class="font-extrabold text-white text-base tracking-tight leading-none">HOGA B</span>
+                        <span class="px-1.5 py-0.5 text-[9px] font-bold uppercase bg-blue-500/20 text-blue-300 border border-blue-400/30 rounded">IE</span>
+                    </div>
+                    <p class="text-[11px] text-slate-400 truncate mt-1">Production & Action Plan</p>
+                </div>
+            </div>
+
+            <!-- Mobile Close Button -->
+            <button onclick="toggleSidebar(false)" class="lg:hidden p-1.5 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800 transition">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+        </div>
+
+        <!-- Sidebar Navigation Menu -->
+        <div class="flex-1 overflow-y-auto overflow-x-hidden py-4 px-3 space-y-5" id="sheet-tabs">
+            <!-- Group 1: Analytics -->
+            <div class="space-y-1">
+                <div class="sidebar-section-label px-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                    Executive Summary
+                </div>
+                <button onclick="switchTab('overview')" data-tab="overview"
+                        class="tab-btn relative w-full group flex items-center justify-between px-3 py-2.5 text-xs sm:text-[13px] font-semibold rounded-xl bg-blue-600 text-white shadow-sm shadow-blue-600/20 transition">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <i data-lucide="layout-dashboard" class="w-4 h-4 shrink-0 text-white"></i>
+                        <span class="sidebar-text truncate">Overview Dashboard</span>
+                    </div>
+                    <span class="sidebar-tooltip fixed left-20 z-50 px-2.5 py-1.5 text-xs font-semibold text-white bg-slate-800 border border-slate-700 rounded-lg shadow-lg whitespace-nowrap pointer-events-none">
+                        Overview Dashboard
+                    </span>
+                </button>
+            </div>
+
+            <!-- Group 2: Action Plan Sheets -->
+            <div class="space-y-1">
+                <div class="sidebar-section-label px-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                    Monitoring Sheets (5)
+                </div>
+
+                <button onclick="switchTab('3d_attachment')" data-tab="3d_attachment"
+                        class="tab-btn relative w-full group flex items-center justify-between px-3 py-2.5 text-xs sm:text-[13px] font-medium rounded-xl text-slate-400 hover:text-white hover:bg-slate-800/80 transition">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <i data-lucide="box" class="w-4 h-4 shrink-0 text-purple-400"></i>
+                        <span class="sidebar-text truncate">3D Attachment</span>
+                    </div>
+                    <span id="badge-3d_attachment" class="sidebar-badge px-2 py-0.5 text-[10px] font-bold rounded-full bg-slate-800 text-slate-300 border border-slate-700">0</span>
+                    <span class="sidebar-tooltip fixed left-20 z-50 px-2.5 py-1.5 text-xs font-semibold text-white bg-slate-800 border border-slate-700 rounded-lg shadow-lg whitespace-nowrap pointer-events-none">
+                        3D Attachment
+                    </span>
+                </button>
+
+                <button onclick="switchTab('attachment_monitoring')" data-tab="attachment_monitoring"
+                        class="tab-btn relative w-full group flex items-center justify-between px-3 py-2.5 text-xs sm:text-[13px] font-medium rounded-xl text-slate-400 hover:text-white hover:bg-slate-800/80 transition">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <i data-lucide="wrench" class="w-4 h-4 shrink-0 text-cyan-400"></i>
+                        <span class="sidebar-text truncate">Attachment Monitoring</span>
+                    </div>
+                    <span id="badge-attachment_monitoring" class="sidebar-badge px-2 py-0.5 text-[10px] font-bold rounded-full bg-slate-800 text-slate-300 border border-slate-700">0</span>
+                    <span class="sidebar-tooltip fixed left-20 z-50 px-2.5 py-1.5 text-xs font-semibold text-white bg-slate-800 border border-slate-700 rounded-lg shadow-lg whitespace-nowrap pointer-events-none">
+                        Attachment Monitoring
+                    </span>
+                </button>
+
+                <button onclick="switchTab('balance_hangtag')" data-tab="balance_hangtag"
+                        class="tab-btn relative w-full group flex items-center justify-between px-3 py-2.5 text-xs sm:text-[13px] font-medium rounded-xl text-slate-400 hover:text-white hover:bg-slate-800/80 transition">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <i data-lucide="tag" class="w-4 h-4 shrink-0 text-emerald-400"></i>
+                        <span class="sidebar-text truncate">Balance Hangtag</span>
+                    </div>
+                    <span id="badge-balance_hangtag" class="sidebar-badge px-2 py-0.5 text-[10px] font-bold rounded-full bg-slate-800 text-slate-300 border border-slate-700">0</span>
+                    <span class="sidebar-tooltip fixed left-20 z-50 px-2.5 py-1.5 text-xs font-semibold text-white bg-slate-800 border border-slate-700 rounded-lg shadow-lg whitespace-nowrap pointer-events-none">
+                        Balance Hangtag
+                    </span>
+                </button>
+
+                <button onclick="switchTab('line_balancing')" data-tab="line_balancing"
+                        class="tab-btn relative w-full group flex items-center justify-between px-3 py-2.5 text-xs sm:text-[13px] font-medium rounded-xl text-slate-400 hover:text-white hover:bg-slate-800/80 transition">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <i data-lucide="git-merge" class="w-4 h-4 shrink-0 text-amber-400"></i>
+                        <span class="sidebar-text truncate">Line Balancing</span>
+                    </div>
+                    <span id="badge-line_balancing" class="sidebar-badge px-2 py-0.5 text-[10px] font-bold rounded-full bg-slate-800 text-slate-300 border border-slate-700">0</span>
+                    <span class="sidebar-tooltip fixed left-20 z-50 px-2.5 py-1.5 text-xs font-semibold text-white bg-slate-800 border border-slate-700 rounded-lg shadow-lg whitespace-nowrap pointer-events-none">
+                        Line Balancing Monitoring
+                    </span>
+                </button>
+
+                <button onclick="switchTab('defect_monitoring')" data-tab="defect_monitoring"
+                        class="tab-btn relative w-full group flex items-center justify-between px-3 py-2.5 text-xs sm:text-[13px] font-medium rounded-xl text-slate-400 hover:text-white hover:bg-slate-800/80 transition">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <i data-lucide="alert-triangle" class="w-4 h-4 shrink-0 text-rose-400"></i>
+                        <span class="sidebar-text truncate">Defect Monitoring</span>
+                    </div>
+                    <span id="badge-defect_monitoring" class="sidebar-badge px-2 py-0.5 text-[10px] font-bold rounded-full bg-slate-800 text-slate-300 border border-slate-700">0</span>
+                    <span class="sidebar-tooltip fixed left-20 z-50 px-2.5 py-1.5 text-xs font-semibold text-white bg-slate-800 border border-slate-700 rounded-lg shadow-lg whitespace-nowrap pointer-events-none">
+                        Defect Monitoring
+                    </span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Sidebar Footer: Connection Status & Google Sheet Actions -->
+        <div class="p-3 border-t border-slate-800 space-y-2 shrink-0 bg-slate-950/40">
+            <!-- Status Indicator -->
+            <div id="connection-status-badge" class="sidebar-footer-info flex items-center gap-2 px-3 py-2 text-[11px] font-semibold bg-amber-500/10 text-amber-300 border border-amber-400/20 rounded-xl">
+                <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse shrink-0"></span>
+                <span class="truncate">Demo Mode (Local Data)</span>
+            </div>
+
+            <!-- Sync Google Sheet Button -->
+            <button onclick="openSyncModal()"
+                    class="sidebar-footer-btn relative w-full flex items-center gap-2.5 px-3 py-2.5 text-xs font-semibold bg-blue-600 hover:bg-blue-500 text-white rounded-xl shadow-sm shadow-blue-600/20 transition">
+                <i data-lucide="refresh-cw" class="w-4 h-4 shrink-0"></i>
+                <span class="sidebar-text truncate">Sync Google Sheet</span>
+                <span class="sidebar-tooltip fixed left-20 z-50 px-2.5 py-1.5 text-xs font-semibold text-white bg-slate-800 border border-slate-700 rounded-lg shadow-lg whitespace-nowrap pointer-events-none">
+                    Sync Google Sheet
+                </span>
+            </button>
+
+            <!-- Direct Link & Reset Row -->
+            <div class="flex items-center gap-1.5">
+                <a href="https://docs.google.com/spreadsheets/d/1z5tV8Krh0YcM1yMh8Vglln6PEGrXlpQ-xBtfT48WSxc/edit?usp=sharing" target="_blank" rel="noopener noreferrer"
+                   class="sidebar-footer-btn relative flex-1 flex items-center justify-center gap-1.5 px-2.5 py-2 text-[11px] font-medium bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 rounded-lg transition">
+                    <i data-lucide="external-link" class="w-3.5 h-3.5 text-emerald-400 shrink-0"></i>
+                    <span class="sidebar-text truncate">Google Sheet</span>
+                    <span class="sidebar-tooltip fixed left-20 z-50 px-2.5 py-1.5 text-xs font-semibold text-white bg-slate-800 border border-slate-700 rounded-lg shadow-lg whitespace-nowrap pointer-events-none">
+                        Buka Google Spreadsheet
+                    </span>
+                </a>
+                <button onclick="resetDemoData()" title="Reset ke data contoh awal"
+                        class="sidebar-footer-info p-2 text-slate-400 hover:text-white bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-lg transition">
+                    <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                </button>
+            </div>
+        </div>
+    </aside>
+
+    <!-- ===================================================================== -->
+    <!-- RIGHT MAIN CONTENT AREA (HEADER + WORKSPACE + FOOTER)                 -->
+    <!-- ===================================================================== -->
+    <div class="flex-1 flex flex-col min-w-0 min-h-screen">
+
+        <!-- Clean Top Header Bar -->
+        <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-2xs">
+            <div class="px-4 sm:px-6 py-3 flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+                <!-- Left: Sidebar Toggle Button + Breadcrumb & Active View Title -->
+                <div class="flex items-center gap-3">
+                    <button id="sidebarToggle" onclick="toggleSidebar()" title="Sembunyikan / Tampilkan Sidebar"
+                            class="inline-flex items-center justify-center w-9 h-9 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200/80 transition shrink-0">
+                        <i data-lucide="panel-left" class="w-4 h-4"></i>
+                    </button>
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-1.5 text-[11px] font-medium text-slate-400">
+                            <span>HOGA B</span>
+                            <i data-lucide="chevron-right" class="w-3 h-3"></i>
+                            <span id="header-breadcrumb" class="text-blue-600 font-semibold">Executive Summary</span>
+                        </div>
+                        <h1 id="header-page-title" class="text-base sm:text-lg font-extrabold text-slate-900 tracking-tight truncate">
+                            Overview Dashboard
+                        </h1>
+                    </div>
+                </div>
+
+                <!-- Right: Global Filters & Action Buttons -->
+                <div class="flex flex-wrap items-center gap-2">
+                    <!-- Line Filter -->
+                    <div class="relative min-w-[145px]">
+                        <div class="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none">
+                            <i data-lucide="layers" class="w-3.5 h-3.5 text-slate-400"></i>
+                        </div>
+                        <select id="line-filter" onchange="handleFilterChange()"
+                                class="w-full pl-8 pr-7 py-2 text-xs font-semibold bg-slate-50 border border-slate-300 text-slate-700 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition">
+                            <option value="ALL">All Lines (B1-B32)</option>
+                        </select>
+                    </div>
+
+                    <!-- Global Search -->
+                    <div class="relative flex-1 sm:w-56 md:w-64 min-w-[180px]">
+                        <div class="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none">
+                            <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400"></i>
+                        </div>
+                        <input type="text" id="search-input" oninput="handleFilterChange()"
+                               placeholder="Cari Style, Buyer, NIK, Proses..."
+                               class="w-full pl-8 pr-7 py-2 text-xs bg-slate-50 border border-slate-300 text-slate-800 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition">
+                        <button id="clear-search-btn" onclick="clearSearch()" class="hidden absolute inset-y-0 right-0 pr-2 flex items-center text-slate-400 hover:text-slate-600">
+                            <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                        </button>
+                    </div>
+
+                    <!-- Export CSV -->
+                    <button onclick="exportCurrentCSV()"
+                            class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 rounded-lg shadow-2xs transition">
+                        <i data-lucide="download" class="w-3.5 h-3.5 text-slate-500"></i>
+                        <span>Export CSV</span>
+                    </button>
+
+                    <!-- + Tambah Data (Contextual to sheet tabs) -->
+                    <button id="add-row-btn" onclick="openRowModal()"
+                            class="hidden inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg shadow-xs transition">
+                        <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                        <span>Tambah Data</span>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Content Workspace -->
+        <main class="flex-1 w-full max-w-[1600px] mx-auto px-4 sm:px-6 py-6">
+
+            <!-- ============ VIEW: OVERVIEW DASHBOARD ============ -->
+            <section id="view-overview" class="space-y-6">
+                <!-- KPI Cards -->
+                <div id="kpi-cards-container" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-4"></div>
+
+                <div class="grid grid-cols-1 xl:grid-cols-2 gap-6">
+                    <!-- Balance Hangtag Progress -->
+                    <div class="bg-white rounded-xl border border-slate-200 shadow-2xs overflow-hidden">
+                        <div class="px-4 py-3 border-b border-slate-200 flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-2">
+                                <div class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                                    <i data-lucide="tag" class="w-4 h-4"></i>
+                                </div>
+                                <div>
+                                    <h3 class="text-sm font-bold text-slate-900">Progress Balance Hangtag</h3>
+                                    <p class="text-[11px] text-slate-500">Output vs Order QTY per PO</p>
+                                </div>
+                            </div>
+                            <button onclick="quickAdd('balance_hangtag')"
+                                    class="inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-semibold bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg transition">
+                                <i data-lucide="plus" class="w-3.5 h-3.5"></i><span>Tambah</span>
+                            </button>
+                        </div>
+                        <div id="overview-hangtag-bars" class="p-4 space-y-3 max-h-[420px] overflow-y-auto"></div>
+                    </div>
+
+                    <!-- Top Defects -->
+                    <div class="bg-white rounded-xl border border-slate-200 shadow-2xs overflow-hidden">
+                        <div class="px-4 py-3 border-b border-slate-200 flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-2">
+                                <div class="w-8 h-8 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center">
+                                    <i data-lucide="alert-triangle" class="w-4 h-4"></i>
+                                </div>
+                                <div>
+                                    <h3 class="text-sm font-bold text-slate-900">Top Defect Tercatat</h3>
+                                    <p class="text-[11px] text-slate-500">Diurutkan dari jumlah defect terbanyak</p>
+                                </div>
+                            </div>
+                            <button onclick="quickAdd('defect_monitoring')"
+                                    class="inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-semibold bg-rose-600 hover:bg-rose-700 text-white rounded-lg transition">
+                                <i data-lucide="plus" class="w-3.5 h-3.5"></i><span>Tambah</span>
+                            </button>
+                        </div>
+                        <div id="overview-defect-bars" class="p-4 space-y-3 max-h-[420px] overflow-y-auto"></div>
+                    </div>
+
+                    <!-- Line Balancing -->
+                    <div class="bg-white rounded-xl border border-slate-200 shadow-2xs overflow-hidden">
+                        <div class="px-4 py-3 border-b border-slate-200 flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-2">
+                                <div class="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center">
+                                    <i data-lucide="git-merge" class="w-4 h-4"></i>
+                                </div>
+                                <div>
+                                    <h3 class="text-sm font-bold text-slate-900">Line Balancing: Bottleneck & Action</h3>
+                                    <p class="text-[11px] text-slate-500">4 issue terbaru</p>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-1.5">
+                                <button onclick="switchTab('line_balancing')" class="px-2.5 py-1.5 text-[11px] font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg transition">Semua</button>
+                                <button onclick="quickAdd('line_balancing')"
+                                        class="inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-semibold bg-amber-600 hover:bg-amber-700 text-white rounded-lg transition">
+                                    <i data-lucide="plus" class="w-3.5 h-3.5"></i><span>Tambah</span>
+                                </button>
+                            </div>
+                        </div>
+                        <div id="overview-balancing-list" class="divide-y divide-slate-100"></div>
+                    </div>
+
+                    <!-- Attachment Evaluation -->
+                    <div class="bg-white rounded-xl border border-slate-200 shadow-2xs overflow-hidden">
+                        <div class="px-4 py-3 border-b border-slate-200 flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-2">
+                                <div class="w-8 h-8 rounded-lg bg-cyan-50 text-cyan-600 flex items-center justify-center">
+                                    <i data-lucide="wrench" class="w-4 h-4"></i>
+                                </div>
+                                <div>
+                                    <h3 class="text-sm font-bold text-slate-900">Evaluasi Attachment</h3>
+                                    <p class="text-[11px] text-slate-500">Pre-layout vs Actual & opini teknisi</p>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-1.5">
+                                <button onclick="quickAdd('3d_attachment')" title="Tambah permintaan 3D Attachment"
+                                        class="inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-semibold bg-purple-600 hover:bg-purple-700 text-white rounded-lg transition">
+                                    <i data-lucide="plus" class="w-3.5 h-3.5"></i><span>3D</span>
+                                </button>
+                                <button onclick="quickAdd('attachment_monitoring')"
+                                        class="inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-semibold bg-cyan-600 hover:bg-cyan-700 text-white rounded-lg transition">
+                                    <i data-lucide="plus" class="w-3.5 h-3.5"></i><span>Evaluasi</span>
+                                </button>
+                            </div>
+                        </div>
+                        <div id="overview-attachment-list" class="divide-y divide-slate-100"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ============ VIEW: SHEET TABLE ============ -->
+            <section id="view-sheet" class="hidden">
+                <div class="bg-white rounded-xl border border-slate-200 shadow-2xs overflow-hidden">
+                    <div class="px-4 sm:px-5 py-4 border-b border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <div id="sheet-header-icon" class="w-10 h-10 rounded-xl bg-slate-900 text-white flex items-center justify-center shrink-0"></div>
+                            <div class="min-w-0">
+                                <div class="flex items-center gap-2">
+                                    <h2 id="sheet-title" class="text-base font-extrabold text-slate-900 truncate"></h2>
+                                    <span id="sheet-row-count" class="px-2 py-0.5 text-[10px] font-bold bg-slate-100 text-slate-600 border border-slate-200 rounded-full whitespace-nowrap"></span>
+                                </div>
+                                <p id="sheet-subtitle" class="text-xs text-slate-500 mt-0.5"></p>
+                            </div>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <div id="sheet-quick-stats" class="flex flex-wrap items-center gap-2"></div>
+                            <button onclick="openRowModal()"
+                                    class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg shadow-xs transition">
+                                <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                                <span>Tambah Data</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="overflow-auto max-h-[65vh] table-sticky-header">
+                        <table class="w-full text-left text-xs sm:text-[13px]">
+                            <thead id="table-head" class="bg-slate-900 text-slate-200 text-[11px] font-bold uppercase tracking-wider"></thead>
+                            <tbody id="table-body" class="divide-y divide-slate-100"></tbody>
+                        </table>
+                    </div>
+
+                    <div id="table-empty-state" class="hidden py-14 px-6 text-center">
+                        <div class="mx-auto w-12 h-12 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center mb-3">
+                            <i data-lucide="inbox" class="w-6 h-6"></i>
+                        </div>
+                        <p class="text-sm font-bold text-slate-700">Belum ada data</p>
+                        <p class="text-xs text-slate-500 mt-1">Tidak ada baris yang cocok dengan filter, atau sheet ini masih kosong.</p>
+                        <button onclick="openRowModal()"
+                                class="mt-4 inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg shadow-xs transition">
+                            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                            <span>Tambah Data Pertama</span>
+                        </button>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- Footer -->
+        <footer class="bg-white border-t border-slate-200 py-3.5 px-4 sm:px-6 mt-auto">
+            <div class="max-w-[1600px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+                <div>
+                    <span class="font-semibold text-slate-700">HOGA B Production & Industrial Engineering</span> &bull; Action Plan Monitoring System
+                </div>
+                <div id="last-updated-text">Terakhir diperbarui: Data Lokal Tersimpan</div>
+            </div>
+        </footer>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 1: ADD / EDIT ROW                                               -->
+    <!-- ===================================================================== -->
+    <div id="row-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-2xl max-h-[92vh] flex flex-col overflow-hidden">
+            <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <i data-lucide="square-pen" class="w-5 h-5 text-emerald-400"></i>
+                    <h3 id="row-modal-title" class="text-base font-bold">Tambah Data Baru</h3>
+                </div>
+                <button type="button" onclick="closeRowModal()" class="text-slate-400 hover:text-white p-1 rounded-lg transition">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <form id="row-form" onsubmit="saveRowForm(event)" class="p-6 overflow-y-auto space-y-4">
+                <input type="hidden" id="edit-row-index" value="-1">
+                <div id="row-form-fields" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <!-- Dynamic form fields generated per sheet -->
+                </div>
+                <div class="pt-4 border-t border-slate-200 flex items-center justify-end gap-2.5">
+                    <button type="button" onclick="closeRowModal()" class="px-4 py-2 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition">
+                        Batal
+                    </button>
+                    <button type="submit" class="px-5 py-2 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg shadow-sm transition">
+                        Simpan Data
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 2: GOOGLE SHEETS SYNC & APPS SCRIPT GENERATOR                   -->
+    <!-- ===================================================================== -->
+    <div id="sync-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-3xl max-h-[92vh] flex flex-col overflow-hidden">
+            <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <i data-lucide="sheet" class="w-5 h-5 text-emerald-400"></i>
+                    <div>
+                        <h3 class="text-base font-bold">Sinkronisasi Live Google Spreadsheet</h3>
+                        <p class="text-[11px] text-slate-400">Hubungkan langsung ke file Action Plan Google Sheets Anda</p>
+                    </div>
+                </div>
+                <button onclick="closeSyncModal()" class="text-slate-400 hover:text-white p-1 rounded-lg transition">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="p-6 overflow-y-auto space-y-5 text-xs sm:text-sm">
+                <!-- Step 1: Paste Web App URL -->
+                <div class="bg-blue-50/70 border border-blue-200 rounded-xl p-4 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span class="font-bold text-blue-900 flex items-center gap-1.5">
+                            <span class="w-5 h-5 rounded-full bg-blue-600 text-white text-[11px] flex items-center justify-center">1</span>
+                            Masukkan Google Apps Script Web App URL
+                        </span>
+                        <span class="text-[11px] font-medium text-blue-700">ID Sheet: 1z5tV8Kr...WSxc</span>
+                    </div>
+                    <div class="flex flex-col sm:flex-row gap-2">
+                        <input type="url" id="apps-script-url"
+                               placeholder="https://script.google.com/macros/s/AKfycb.../exec"
+                               class="flex-1 px-3.5 py-2 text-xs bg-white border border-blue-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none">
+                        <button onclick="fetchLiveGoogleSheet()" id="btn-fetch-live"
+                                class="px-4 py-2 text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white rounded-lg shadow-xs transition flex items-center justify-center gap-1.5 shrink-0">
+                            <i data-lucide="cloud-download" class="w-4 h-4"></i>
+                            <span>Tarik Data Live</span>
+                        </button>
+                    </div>
+                    <p id="sync-feedback" class="text-[11px] text-slate-600">
+                        Jika belum memiliki URL Web App, ikuti Langkah 2 di bawah untuk memasang script pada Google Sheet Anda dalam 1 menit.
+                    </p>
+                </div>
+
+                <!-- Step 2: Copy Ready-to-use Code.gs -->
+                <div class="space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <span class="font-bold text-slate-800 flex items-center gap-1.5">
+                            <span class="w-5 h-5 rounded-full bg-slate-800 text-white text-[11px] flex items-center justify-center">2</span>
+                            Script Google Apps Script (Code.gs) — Siap Salin
+                        </span>
+                        <button onclick="copyAppsScriptCode()" id="btn-copy-script"
+                                class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-white rounded-lg transition">
+                            <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                            <span>Salin Kode Script</span>
+                        </button>
+                    </div>
+                    <p class="text-xs text-slate-500">
+                        Buka Google Sheet Anda &rarr; klik menu <b>Extensions (Ekstensi) &gt; Apps Script</b> &rarr; tempel kode berikut &rarr; klik <b>Deploy &gt; New deployment &gt; Web app</b> (Akses: <i>Anyone</i>), lalu salin URL-nya ke kotak di atas.
+                    </p>
+                    <pre id="apps-script-code" class="bg-slate-900 text-emerald-300 p-4 rounded-xl text-[11px] font-mono overflow-x-auto max-h-60 leading-relaxed select-all">function doGet(e) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sheetNames = [
+    "3D Attachment",
+    "Attachment Monitoring",
+    "Balance Hangtag",
+    "Line Balancing Monitoring",
+    "Defect Monitoring"
+  ];
+  
+  const result = {};
+  sheetNames.forEach(name =&gt; {
+    const sheet = ss.getSheetByName(name);
+    if (sheet) {
+      const data = sheet.getDataRange().getValues();
+      if (data.length &gt; 1) {
+        const headers = data[0].map(h =&gt; String(h).trim());
+        const rows = data.slice(1).filter(r =&gt; r.some(cell =&gt; cell !== "")).map(row =&gt; {
+          const obj = {};
+          headers.forEach((h, i) =&gt; {
+            obj[h] = row[i] instanceof Date 
+              ? Utilities.formatDate(row[i], Session.getScriptTimeZone(), "yyyy-MM-dd") 
+              : row[i];
+          });
+          return obj;
+        });
+        result[name] = rows;
+      } else {
+        result[name] = [];
+      }
+    }
+  });
+
+  return ContentService
+    .createTextOutput(JSON.stringify({ status: "success", data: result }))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function doPost(e) {
+  try {
+    const payload = JSON.parse(e.postData.contents);
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const sheet = ss.getSheetByName(payload.sheetName);
+    if (!sheet) throw new Error("Sheet tidak ditemukan: " + payload.sheetName);
+    
+    const headers = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0];
+    const newRow = headers.map(h =&gt; payload.row[String(h).trim()] || "");
+    sheet.appendRow(newRow);
+    
+    return ContentService
+      .createTextOutput(JSON.stringify({ status: "success" }))
+      .setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService
+      .createTextOutput(JSON.stringify({ status: "error", message: err.toString() }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+}</pre>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 3: PHOTO / ATTACHMENT PREVIEW MODAL                             -->
+    <!-- ===================================================================== -->
+    <div id="photo-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/75 backdrop-blur-xs p-4" onclick="closePhotoModal()">
+        <div class="bg-white rounded-2xl max-w-lg w-full overflow-hidden shadow-2xl border border-slate-200" onclick="event.stopPropagation()">
+            <div class="px-5 py-3.5 bg-slate-900 text-white flex items-center justify-between">
+                <h4 id="photo-modal-title" class="text-sm font-bold">Preview Dokumentasi Attachment</h4>
+                <button onclick="closePhotoModal()" class="text-slate-400 hover:text-white">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div class="p-5 text-center space-y-3">
+                <img id="photo-modal-img" src="" alt="Preview Foto Attachment" class="w-full h-64 object-cover rounded-xl border border-slate-200 bg-slate-100">
+                <p id="photo-modal-caption" class="text-xs text-slate-600 font-medium"></p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-5 right-5 z-[60] transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+        <div class="bg-slate-900 text-white px-4 py-3 rounded-xl shadow-xl border border-slate-700 flex items-center gap-2.5 text-xs font-medium">
+            <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400 shrink-0"></i>
+            <span id="toast-message">Notifikasi</span>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- APPLICATION LOGIC & DATA SCHEMA                                       -->
+    <!-- ===================================================================== -->
+    <script>
+        // 1. SCHEMA DEFINITION FOR ALL 5 SHEETS
+        const SHEET_CONFIG = {
+            '3d_attachment': {
+                sheetName: '3D Attachment',
+                title: '3D Attachment Requests',
+                subtitle: 'Daftar permintaan pembuatan & pencetakan 3D Attachment per Line produksi',
+                icon: 'box',
+                color: 'purple',
+                columns: ['No', 'Line', 'Request By', 'Jenis Attachment', 'Qty'],
+                fields: [
+                    { key: 'No', label: 'No', type: 'number', required: true },
+                    { key: 'Line', label: 'Line', type: 'line', required: true },
+                    { key: 'Request By', label: 'Request By (IE / SPV)', type: 'text', required: true },
+                    { key: 'Jenis Attachment', label: 'Jenis Attachment', type: 'text', required: true },
+                    { key: 'Qty', label: 'Qty (Pcs)', type: 'number', required: true }
+                ]
+            },
+            'attachment_monitoring': {
+                sheetName: 'Attachment Monitoring',
+                title: 'Attachment Monitoring & Evaluation',
+                subtitle: 'Evaluasi pemasangan attachment di line: perbandingan Pre-layout vs Actual & Opini Teknisi',
+                icon: 'wrench',
+                color: 'cyan',
+                columns: ['No', 'Module', 'Nama OP', 'Proses', 'Foto', 'Standar', 'Pre-layout', 'Actual', 'Opini Technisi', 'REMARKS'],
+                fields: [
+                    { key: 'No', label: 'No', type: 'number', required: true },
+                    { key: 'Module', label: 'Module / Line', type: 'text', required: true },
+                    { key: 'Nama OP', label: 'Nama OP', type: 'text', required: true },
+                    { key: 'Proses', label: 'Proses', type: 'text', required: true },
+                    { key: 'Foto', label: 'URL / Label Foto', type: 'text', required: false },
+                    { key: 'Standar', label: 'Standar (Target/Jam)', type: 'text', required: true },
+                    { key: 'Pre-layout', label: 'Pre-layout', type: 'text', required: true },
+                    { key: 'Actual', label: 'Actual', type: 'text', required: true },
+                    { key: 'Opini Technisi', label: 'Opini Technisi', type: 'select', options: ['OK / Approved', 'Perlu Adjustment', 'Modifikasi Guide', 'Pending Trial'], required: true },
+                    { key: 'REMARKS', label: 'REMARKS', type: 'text', required: false }
+                ]
+            },
+            'balance_hangtag': {
+                sheetName: 'Balance Hangtag',
+                title: 'Balance Hangtag & Delivery Tracking',
+                subtitle: 'Monitoring Order QTY, Output Harian, Sisa Balance Hangtag & Estimasi Finish per PO',
+                icon: 'tag',
+                color: 'emerald',
+                columns: ['No.', 'Line', 'Buyer', 'Style', 'File Number', 'PO#', 'Order QTY', 'Prod QTY', 'Delivery Date', 'QTY Per Delivery Date', 'Total Output', 'Balance', 'Estimasi Finish', 'Remarks'],
+                fields: [
+                    { key: 'No.', label: 'No.', type: 'number', required: true },
+                    { key: 'Line', label: 'Line', type: 'line', required: true },
+                    { key: 'Buyer', label: 'Buyer', type: 'text', required: true },
+                    { key: 'Style', label: 'Style', type: 'text', required: true },
+                    { key: 'File Number', label: 'File Number', type: 'text', required: true },
+                    { key: 'PO#', label: 'PO#', type: 'text', required: true },
+                    { key: 'Order QTY', label: 'Order QTY', type: 'number', required: true },
+                    { key: 'Prod QTY', label: 'Prod QTY', type: 'number', required: true },
+                    { key: 'Delivery Date', label: 'Delivery Date', type: 'date', required: true },
+                    { key: 'QTY Per Delivery Date', label: 'QTY Per Delivery Date', type: 'number', required: true },
+                    { key: 'Total Output', label: 'Total Output', type: 'number', required: true },
+                    { key: 'Balance', label: 'Balance (Sisa)', type: 'number', required: true },
+                    { key: 'Estimasi Finish', label: 'Estimasi Finish', type: 'date', required: true },
+                    { key: 'Remarks', label: 'Remarks', type: 'text', required: false }
+                ]
+            },
+            'line_balancing': {
+                sheetName: 'Line Balancing Monitoring',
+                title: 'Line Balancing Monitoring',
+                subtitle: 'Identifikasi bottleneck operator, output per module, issue lapangan & corrective action',
+                icon: 'git-merge',
+                color: 'amber',
+                columns: ['No', 'Line', 'Style', 'Module', 'NIK', 'Nama', 'Process', 'Output Module', 'Issue', 'Corrective Action'],
+                fields: [
+                    { key: 'No', label: 'No', type: 'number', required: true },
+                    { key: 'Line', label: 'Line', type: 'line', required: true },
+                    { key: 'Style', label: 'Style', type: 'text', required: true },
+                    { key: 'Module', label: 'Module', type: 'text', required: true },
+                    { key: 'NIK', label: 'NIK', type: 'text', required: true },
+                    { key: 'Nama', label: 'Nama Operator', type: 'text', required: true },
+                    { key: 'Process', label: 'Process', type: 'text', required: true },
+                    { key: 'Output Module', label: 'Output Module (Pcs/Jam)', type: 'number', required: true },
+                    { key: 'Issue', label: 'Issue / Bottleneck', type: 'text', required: true },
+                    { key: 'Corrective Action', label: 'Corrective Action', type: 'text', required: true }
+                ]
+            },
+            'defect_monitoring': {
+                sheetName: 'Defect Monitoring',
+                title: 'Defect Monitoring (QC In-Line)',
+                subtitle: 'Catatan temuan defect harian per Line, Style, Operator & Proses untuk tindakan preventif',
+                icon: 'alert-triangle',
+                color: 'rose',
+                columns: ['No.', 'Tanggal', 'Line', 'Buyer', 'Style', 'NIK', 'Nama Operator', 'Proses', 'Defect', 'Jumlah Defect'],
+                fields: [
+                    { key: 'No.', label: 'No.', type: 'number', required: true },
+                    { key: 'Tanggal', label: 'Tanggal', type: 'date', required: true },
+                    { key: 'Line', label: 'Line', type: 'line', required: true },
+                    { key: 'Buyer', label: 'Buyer', type: 'text', required: true },
+                    { key: 'Style', label: 'Style', type: 'text', required: true },
+                    { key: 'NIK', label: 'NIK', type: 'text', required: true },
+                    { key: 'Nama Operator', label: 'Nama Operator', type: 'text', required: true },
+                    { key: 'Proses', label: 'Proses', type: 'text', required: true },
+                    { key: 'Defect', label: 'Jenis Defect', type: 'text', required: true },
+                    { key: 'Jumlah Defect', label: 'Jumlah Defect', type: 'number', required: true }
+                ]
+            }
+        };
+
+        // 2. REALISTIC INITIAL SAMPLE DATA (HOGA B GARMENT MANUFACTURING)
+        const DEFAULT_DATA = {
+            '3d_attachment': [
+                { 'No': 1, 'Line': 'B12', 'Request By': 'Rizky (IE)', 'Jenis Attachment': 'Folder Hemming Bottom 1/2" Swing', 'Qty': 4 },
+                { 'No': 2, 'Line': 'B18', 'Request By': 'Deni (Mekanik)', 'Jenis Attachment': 'Guide Zipper Concealed Left/Right', 'Qty': 6 },
+                { 'No': 3, 'Line': 'B23', 'Request By': 'Sari (SPV B23)', 'Jenis Attachment': 'Binder Necktape 3/8" Double Fold', 'Qty': 3 },
+                { 'No': 4, 'Line': 'B32', 'Request By': 'Hendra (IE)', 'Jenis Attachment': 'Stopper Pocket Welt Template', 'Qty': 5 },
+                { 'No': 5, 'Line': 'B08', 'Request By': 'Nadia (IE)', 'Jenis Attachment': 'Gauge Presser Foot Topstitch Collar', 'Qty': 4 },
+                { 'No': 6, 'Line': 'B15', 'Request By': 'Agus (SPV B15)', 'Jenis Attachment': 'Elastic Metering Guide Waistband', 'Qty': 2 }
+            ],
+            'attachment_monitoring': [
+                { 'No': 1, 'Module': 'B12 - Mod 03', 'Nama OP': 'Siti Aminah', 'Proses': 'Hemming Bottom', 'Foto': 'https://placehold.co/600x400/1e293b/38bdf8?text=3D+Folder+Hemming+B12', 'Standar': '85 pcs/jam', 'Pre-layout': '62 pcs/jam', 'Actual': '88 pcs/jam', 'Opini Technisi': 'OK / Approved', 'REMARKS': 'Hasil lipatan rata, efisiensi naik +41%' },
+                { 'No': 2, 'Module': 'B18 - Mod 05', 'Nama OP': 'Rina Marlina', 'Proses': 'Zipper Attach', 'Foto': 'https://placehold.co/600x400/1e293b/34d399?text=Zipper+Guide+B18', 'Standar': '60 pcs/jam', 'Pre-layout': '44 pcs/jam', 'Actual': '61 pcs/jam', 'Opini Technisi': 'OK / Approved', 'REMARKS': 'Posisi gigi zipper presisi tanpa puckering' },
+                { 'No': 3, 'Module': 'B23 - Mod 02', 'Nama OP': 'Dewi Sartika', 'Proses': 'Collar Attach', 'Foto': 'https://placehold.co/600x400/1e293b/fbbf24?text=Binder+Collar+B23', 'Standar': '75 pcs/jam', 'Pre-layout': '55 pcs/jam', 'Actual': '68 pcs/jam', 'Opini Technisi': 'Perlu Adjustment', 'REMARKS': 'Tegangan feed dog perlu dikurangi 10%' },
+                { 'No': 4, 'Module': 'B32 - Mod 04', 'Nama OP': 'Yuniarti', 'Proses': 'Welt Pocket', 'Foto': 'https://placehold.co/600x400/1e293b/a78bfa?text=Pocket+Template+B32', 'Standar': '50 pcs/jam', 'Pre-layout': '36 pcs/jam', 'Actual': '52 pcs/jam', 'Opini Technisi': 'OK / Approved', 'REMARKS': 'Template 3D mempercepat marking sudut' },
+                { 'No': 5, 'Module': 'B08 - Mod 01', 'Nama OP': 'Lilis Suryani', 'Proses': 'Topstitch Shoulder', 'Foto': 'https://placehold.co/600x400/1e293b/f43f5e?text=Gauge+Foot+B08', 'Standar': '95 pcs/jam', 'Pre-layout': '78 pcs/jam', 'Actual': '84 pcs/jam', 'Opini Technisi': 'Modifikasi Guide', 'REMARKS': 'Revisi lebar bibir guide 1mm untuk kain fleece' }
+            ],
+            'balance_hangtag': [
+                { 'No.': 1, 'Line': 'B12', 'Buyer': 'UNIQLO', 'Style': 'UQ-465210 AIRism Tee', 'File Number': 'FN-26-0812', 'PO#': 'PO-884120', 'Order QTY': 4500, 'Prod QTY': 4550, 'Delivery Date': '2026-12-02', 'QTY Per Delivery Date': 4500, 'Total Output': 4120, 'Balance': 380, 'Estimasi Finish': '2026-11-29', 'Remarks': 'On Track - Overtime 1 jam/hari' },
+                { 'No.': 2, 'Line': 'B18', 'Buyer': 'ADIDAS', 'Style': 'AD-9921 Techfit Jacket', 'File Number': 'FN-26-0845', 'PO#': 'PO-773190', 'Order QTY': 3200, 'Prod QTY': 3240, 'Delivery Date': '2026-11-30', 'QTY Per Delivery Date': 3200, 'Total Output': 2450, 'Balance': 750, 'Estimasi Finish': '2026-12-01', 'Remarks': 'Shortage - Tambah 2 OP di proses Zipper' },
+                { 'No.': 3, 'Line': 'B23', 'Buyer': 'H&M', 'Style': 'HM-30291 Relaxed Hoodie', 'File Number': 'FN-26-0871', 'PO#': 'PO-559012', 'Order QTY': 5000, 'Prod QTY': 5050, 'Delivery Date': '2026-12-05', 'QTY Per Delivery Date': 5000, 'Total Output': 5000, 'Balance': 0, 'Estimasi Finish': '2026-11-26', 'Remarks': 'Completed - Siap Packing & Hangtag' },
+                { 'No.': 4, 'Line': 'B32', 'Buyer': 'NIKE', 'Style': 'NK-7410 Dri-FIT Polo', 'File Number': 'FN-26-0903', 'PO#': 'PO-661284', 'Order QTY': 2800, 'Prod QTY': 2830, 'Delivery Date': '2026-12-04', 'QTY Per Delivery Date': 2800, 'Total Output': 2190, 'Balance': 610, 'Estimasi Finish': '2026-12-02', 'Remarks': 'On Track - Menunggu suplai hangtag batch 2' },
+                { 'No.': 5, 'Line': 'B08', 'Buyer': 'GAP', 'Style': 'GP-1184 Fleece Crew', 'File Number': 'FN-26-0918', 'PO#': 'PO-449821', 'Order QTY': 3600, 'Prod QTY': 3620, 'Delivery Date': '2026-12-01', 'QTY Per Delivery Date': 3600, 'Total Output': 2980, 'Balance': 620, 'Estimasi Finish': '2026-11-30', 'Remarks': 'On Track - Hangtag sudah standby di QC Endline' },
+                { 'No.': 6, 'Line': 'B15', 'Buyer': 'ZARA', 'Style': 'ZR-5520 Cargo Jogger', 'File Number': 'FN-26-0934', 'PO#': 'PO-339104', 'Order QTY': 2400, 'Prod QTY': 2425, 'Delivery Date': '2026-11-29', 'QTY Per Delivery Date': 2400, 'Total Output': 1780, 'Balance': 620, 'Estimasi Finish': '2026-12-01', 'Remarks': 'Shortage - Bottleneck di Bartack & Elastic' }
+            ],
+            'line_balancing': [
+                { 'No': 1, 'Line': 'B18', 'Style': 'AD-9921 Techfit Jacket', 'Module': 'Module 05 (Front)', 'NIK': '2204198', 'Nama': 'Rina Marlina', 'Process': 'Zipper Attach', 'Output Module': 48, 'Issue': 'Cycle time tinggi (75 detik) karena handling kurva leher', 'Corrective Action': 'Pasang 3D Zipper Guide & bantu pre-pinning oleh helper' },
+                { 'No': 2, 'Line': 'B12', 'Style': 'UQ-465210 AIRism Tee', 'Module': 'Module 02 (Sleeve)', 'NIK': '2108843', 'Nama': 'Tati Rohayati', 'Process': 'Overlock Sleeve', 'Output Module': 72, 'Issue': 'Benang bawah sering putus saat kecepatan tinggi', 'Corrective Action': 'Ganti jarum DBx1 #9 ballpoint & bersihkan looper' },
+                { 'No': 3, 'Line': 'B23', 'Style': 'HM-30291 Relaxed Hoodie', 'Module': 'Module 04 (Hood)', 'NIK': '2301129', 'Nama': 'Nurlaela', 'Process': 'Kansai Double Needle', 'Output Module': 54, 'Issue': 'WIP menumpuk 85 pcs sebelum proses Kansai', 'Corrective Action': 'Relokasi 1 OP multi-skill dari B24 selama 4 jam' },
+                { 'No': 4, 'Line': 'B32', 'Style': 'NK-7410 Dri-FIT Polo', 'Module': 'Module 03 (Placket)', 'NIK': '2009512', 'Nama': 'Sri Wahyuni', 'Process': 'Box Placket Stitch', 'Output Module': 45, 'Issue': 'Operator baru mutasi, belum terbiasa pola sudut placket', 'Corrective Action': 'Pendampingan IE & penggunaan jig akrilik sudut' },
+                { 'No': 5, 'Line': 'B15', 'Style': 'ZR-5520 Cargo Jogger', 'Module': 'Module 06 (Waist)', 'NIK': '2207631', 'Nama': 'Fitri Handayani', 'Process': 'Bartack Pocket Flap', 'Output Module': 60, 'Issue': 'Mesin bartack error sensor pemotong benang', 'Corrective Action': 'Kalibrasi pisau potong oleh mekanik area B' }
+            ],
+            'defect_monitoring': [
+                { 'No.': 1, 'Tanggal': '2026-11-27', 'Line': 'B18', 'Buyer': 'ADIDAS', 'Style': 'AD-9921 Techfit Jacket', 'NIK': '2204198', 'Nama Operator': 'Rina Marlina', 'Proses': 'Zipper Attach', 'Defect': 'Puckering / Kerut', 'Jumlah Defect': 9 },
+                { 'No.': 2, 'Tanggal': '2026-11-27', 'Line': 'B12', 'Buyer': 'UNIQLO', 'Style': 'UQ-465210 AIRism Tee', 'NIK': '2108843', 'Nama Operator': 'Tati Rohayati', 'Proses': 'Overlock Sleeve', 'Defect': 'Skip Stitch (Loncat)', 'Jumlah Defect': 6 },
+                { 'No.': 3, 'Tanggal': '2026-11-27', 'Line': 'B23', 'Buyer': 'H&M', 'Style': 'HM-30291 Relaxed Hoodie', 'NIK': '2301129', 'Nama Operator': 'Nurlaela', 'Proses': 'Kansai Double Needle', 'Defect': 'Broken Stitch', 'Jumlah Defect': 5 },
+                { 'No.': 4, 'Tanggal': '2026-11-26', 'Line': 'B32', 'Buyer': 'NIKE', 'Style': 'NK-7410 Dri-FIT Polo', 'NIK': '2009512', 'Nama Operator': 'Sri Wahyuni', 'Proses': 'Collar Attach', 'Defect': 'Uneven Collar (Miring)', 'Jumlah Defect': 8 },
+                { 'No.': 5, 'Tanggal': '2026-11-26', 'Line': 'B15', 'Buyer': 'ZARA', 'Style': 'ZR-5520 Cargo Jogger', 'NIK': '2207631', 'Nama Operator': 'Fitri Handayani', 'Proses': 'Bartack Pocket Flap', 'Defect': 'Open Seam / Jahitan Lepas', 'Jumlah Defect': 7 },
+                { 'No.': 6, 'Tanggal': '2026-11-27', 'Line': 'B08', 'Buyer': 'GAP', 'Style': 'GP-1184 Fleece Crew', 'NIK': '2104410', 'Nama Operator': 'Ai Kartika', 'Proses': 'Hemming Bottom', 'Defect': 'Oil Stain (Noda Oli)', 'Jumlah Defect': 4 }
+            ]
+        };
+
+        // 3. STATE MANAGEMENT
+        const STORAGE_KEY = 'hoga_b_action_plan_data_v1';
+        const URL_STORAGE_KEY = 'hoga_b_apps_script_url_v1';
+        const SIDEBAR_STATE_KEY = 'hoga_b_sidebar_collapsed_v1';
+
+        let appData = {};
+        let currentTab = 'overview';
+        let selectedLine = 'ALL';
+        let searchQuery = '';
+
+        // 4. INITIALIZATION
+        document.addEventListener('DOMContentLoaded', () => {
+            populateLineDropdown();
+            loadAppData();
+            initSidebarState();
+            const savedUrl = localStorage.getItem(URL_STORAGE_KEY);
+            if (savedUrl) {
+                document.getElementById('apps-script-url').value = savedUrl;
+                updateConnectionBadge(true);
+            }
+            renderAll();
+            lucide.createIcons();
+        });
+
+        // Fill the global Line filter with B01 - B32
+        function populateLineDropdown() {
+            const sel = document.getElementById('line-filter');
+            for (let i = 1; i <= 32; i++) {
+                const code = 'B' + (i < 10 ? '0' + i : i);
+                const opt = document.createElement('option');
+                opt.value = code;
+                opt.textContent = 'Line ' + code;
+                sel.appendChild(opt);
+            }
+        }
+
+        // Sidebar Toggle & Responsive State Management
+        function initSidebarState() {
+            const sidebar = document.getElementById('app-sidebar');
+            const isCollapsed = localStorage.getItem(SIDEBAR_STATE_KEY) === 'true';
+            if (isCollapsed && window.innerWidth >= 1024) {
+                sidebar.classList.add('sidebar-collapsed');
+            }
+        }
+
+        function toggleSidebar(forceMobileState) {
+            const sidebar = document.getElementById('app-sidebar');
+            const backdrop = document.getElementById('sidebar-backdrop');
+            const isDesktop = window.innerWidth >= 1024;
+
+            if (isDesktop) {
+                const collapsed = sidebar.classList.toggle('sidebar-collapsed');
+                localStorage.setItem(SIDEBAR_STATE_KEY, collapsed ? 'true' : 'false');
+            } else {
+                const shouldOpen = typeof forceMobileState === 'boolean'
+                    ? forceMobileState
+                    : sidebar.classList.contains('-translate-x-full');
+
+                if (shouldOpen) {
+                    sidebar.classList.remove('-translate-x-full');
+                    backdrop.classList.remove('hidden');
+                } else {
+                    sidebar.classList.add('-translate-x-full');
+                    backdrop.classList.add('hidden');
+                }
+            }
+        }
+
+        function loadAppData() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    appData = JSON.parse(raw);
+                    // Make sure every sheet key exists
+                    Object.keys(SHEET_CONFIG).forEach(k => {
+                        if (!Array.isArray(appData[k])) appData[k] = [];
+                    });
+                } else {
+                    appData = JSON.parse(JSON.stringify(DEFAULT_DATA));
+                    saveAppData();
+                }
+            } catch (e) {
+                console.error('Failed to load localStorage:', e);
+                appData = JSON.parse(JSON.stringify(DEFAULT_DATA));
+            }
+        }
+
+        function saveAppData() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+                const now = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+                document.getElementById('last-updated-text').textContent = `Terakhir diperbarui: Hari ini, ${now} WIB`;
+            } catch (e) {
+                console.error('Failed to save localStorage:', e);
+            }
+        }
+
+        function resetDemoData() {
+            appData = JSON.parse(JSON.stringify(DEFAULT_DATA));
+            saveAppData();
+            renderAll();
+            showToast('Data berhasil dikembalikan ke contoh awal.');
+        }
+
+        // 5. NAVIGATION & FILTERING
+        function switchTab(tabId) {
+            currentTab = tabId;
+
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                const isTarget = btn.getAttribute('data-tab') === tabId;
+                if (isTarget) {
+                    btn.classList.add('bg-blue-600', 'text-white', 'font-semibold', 'shadow-sm', 'shadow-blue-600/20');
+                    btn.classList.remove('text-slate-400', 'font-medium', 'hover:text-white', 'hover:bg-slate-800/80');
+                } else {
+                    btn.classList.remove('bg-blue-600', 'text-white', 'font-semibold', 'shadow-sm', 'shadow-blue-600/20');
+                    btn.classList.add('text-slate-400', 'font-medium', 'hover:text-white', 'hover:bg-slate-800/80');
+                }
+            });
+
+            const headerTitle = document.getElementById('header-page-title');
+            const headerBreadcrumb = document.getElementById('header-breadcrumb');
+            if (tabId === 'overview') {
+                headerTitle.textContent = 'Overview Dashboard';
+                headerBreadcrumb.textContent = 'Executive Summary';
+            } else {
+                headerTitle.textContent = SHEET_CONFIG[tabId].title;
+                headerBreadcrumb.textContent = SHEET_CONFIG[tabId].sheetName;
+            }
+
+            const overviewEl = document.getElementById('view-overview');
+            const sheetEl = document.getElementById('view-sheet');
+            const addBtn = document.getElementById('add-row-btn');
+
+            if (tabId === 'overview') {
+                overviewEl.classList.remove('hidden');
+                sheetEl.classList.add('hidden');
+                addBtn.classList.add('hidden');
+            } else {
+                overviewEl.classList.add('hidden');
+                sheetEl.classList.remove('hidden');
+                addBtn.classList.remove('hidden');
+            }
+
+            if (window.innerWidth < 1024) {
+                toggleSidebar(false);
+            }
+
+            renderAll();
+        }
+
+        // Quick add from Overview: jump to the sheet, then open the form
+        function quickAdd(sheetKey) {
+            switchTab(sheetKey);
+            openRowModal();
+        }
+
+        function handleFilterChange() {
+            selectedLine = document.getElementById('line-filter').value;
+            searchQuery = document.getElementById('search-input').value.trim().toLowerCase();
+
+            const clearBtn = document.getElementById('clear-search-btn');
+            if (searchQuery.length > 0) {
+                clearBtn.classList.remove('hidden');
+            } else {
+                clearBtn.classList.add('hidden');
+            }
+
+            renderAll();
+        }
+
+        function clearSearch() {
+            document.getElementById('search-input').value = '';
+            handleFilterChange();
+        }
+
+        // Helper: Normalize Line string (e.g., "B8" -> "B08", "B12 - Mod 03" -> matches "B12")
+        function matchesLineFilter(row, sheetKey) {
+            if (selectedLine === 'ALL') return true;
+            const rawLine = sheetKey === 'attachment_monitoring'
+                ? String(row['Module'] || '')
+                : String(row['Line'] || '');
+
+            const normalizedRowLine = rawLine.toUpperCase().replace(/\bB(\d)\b/g, 'B0$1');
+            return normalizedRowLine.includes(selectedLine);
+        }
+
+        function matchesSearchFilter(row) {
+            if (!searchQuery) return true;
+            return Object.values(row).some(val =>
+                String(val).toLowerCase().includes(searchQuery)
+            );
+        }
+
+        function getFilteredRows(sheetKey) {
+            const rows = appData[sheetKey] || [];
+            return rows.filter(row => matchesLineFilter(row, sheetKey) && matchesSearchFilter(row));
+        }
+
+        // 6. MAIN RENDER ORCHESTRATOR
+        function renderAll() {
+            updateTabBadges();
+            if (currentTab === 'overview') {
+                renderOverviewDashboard();
+            } else {
+                renderSheetTable(currentTab);
+            }
+            lucide.createIcons();
+        }
+
+        function updateTabBadges() {
+            Object.keys(SHEET_CONFIG).forEach(key => {
+                const badge = document.getElementById(`badge-${key}`);
+                if (badge) {
+                    badge.textContent = getFilteredRows(key).length;
+                }
+            });
+        }
+
+        // 7. OVERVIEW DASHBOARD RENDERING
+        function renderOverviewDashboard() {
+            const rows3D = getFilteredRows('3d_attachment');
+            const rowsAtt = getFilteredRows('attachment_monitoring');
+            const rowsHangtag = getFilteredRows('balance_hangtag');
+            const rowsBalancing = getFilteredRows('line_balancing');
+            const rowsDefect = getFilteredRows('defect_monitoring');
+
+            const total3DQty = rows3D.reduce((sum, r) => sum + (Number(r['Qty']) || 0), 0);
+            const approvedAtt = rowsAtt.filter(r => String(r['Opini Technisi']).toLowerCase().includes('ok')).length;
+            const totalBalance = rowsHangtag.reduce((sum, r) => sum + (Number(r['Balance']) || 0), 0);
+            const activePOs = rowsHangtag.filter(r => (Number(r['Balance']) || 0) > 0).length;
+            const totalDefects = rowsDefect.reduce((sum, r) => sum + (Number(r['Jumlah Defect']) || 0), 0);
+
+            const kpiContainer = document.getElementById('kpi-cards-container');
+            kpiContainer.innerHTML = `
+                <div onclick="switchTab('3d_attachment')" class="cursor-pointer bg-white rounded-xl border border-slate-200 p-4 shadow-2xs hover:border-purple-400 transition group">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-semibold text-slate-500">3D Attachment Req</span>
+                        <div class="w-8 h-8 rounded-lg bg-purple-50 text-purple-600 flex items-center justify-center group-hover:scale-105 transition">
+                            <i data-lucide="box" class="w-4 h-4"></i>
+                        </div>
+                    </div>
+                    <div class="mt-2 flex items-baseline gap-2">
+                        <span class="text-2xl font-extrabold text-slate-900">${total3DQty}</span>
+                        <span class="text-xs font-medium text-slate-500">pcs (${rows3D.length} item)</span>
+                    </div>
+                    <div class="mt-2 flex items-center justify-between">
+                        <span class="text-[11px] font-medium text-purple-600 flex items-center gap-1">
+                            <span>Lihat permintaan 3D</span> <i data-lucide="chevron-right" class="w-3 h-3"></i>
+                        </span>
+                        <button onclick="event.stopPropagation(); quickAdd('3d_attachment')" title="Tambah data" class="w-6 h-6 rounded-md bg-purple-50 hover:bg-purple-100 text-purple-700 flex items-center justify-center transition">
+                            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div onclick="switchTab('attachment_monitoring')" class="cursor-pointer bg-white rounded-xl border border-slate-200 p-4 shadow-2xs hover:border-cyan-400 transition group">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-semibold text-slate-500">Attachment Evaluasi</span>
+                        <div class="w-8 h-8 rounded-lg bg-cyan-50 text-cyan-600 flex items-center justify-center group-hover:scale-105 transition">
+                            <i data-lucide="wrench" class="w-4 h-4"></i>
+                        </div>
+                    </div>
+                    <div class="mt-2 flex items-baseline gap-2">
+                        <span class="text-2xl font-extrabold text-slate-900">${approvedAtt}<span class="text-base font-semibold text-slate-400">/${rowsAtt.length}</span></span>
+                        <span class="text-xs font-semibold text-emerald-600">Approved</span>
+                    </div>
+                    <div class="mt-2 flex items-center justify-between">
+                        <span class="text-[11px] font-medium text-cyan-600 flex items-center gap-1">
+                            <span>Cek Pre-layout vs Actual</span> <i data-lucide="chevron-right" class="w-3 h-3"></i>
+                        </span>
+                        <button onclick="event.stopPropagation(); quickAdd('attachment_monitoring')" title="Tambah data" class="w-6 h-6 rounded-md bg-cyan-50 hover:bg-cyan-100 text-cyan-700 flex items-center justify-center transition">
+                            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div onclick="switchTab('balance_hangtag')" class="cursor-pointer bg-white rounded-xl border border-slate-200 p-4 shadow-2xs hover:border-emerald-400 transition group">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-semibold text-slate-500">Sisa Balance Hangtag</span>
+                        <div class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center group-hover:scale-105 transition">
+                            <i data-lucide="tag" class="w-4 h-4"></i>
+                        </div>
+                    </div>
+                    <div class="mt-2 flex items-baseline gap-2">
+                        <span class="text-2xl font-extrabold text-slate-900">${totalBalance.toLocaleString('id-ID')}</span>
+                        <span class="text-xs font-medium text-slate-500">pcs (${activePOs} PO aktif)</span>
+                    </div>
+                    <div class="mt-2 flex items-center justify-between">
+                        <span class="text-[11px] font-medium text-emerald-600 flex items-center gap-1">
+                            <span>Pantau jadwal delivery</span> <i data-lucide="chevron-right" class="w-3 h-3"></i>
+                        </span>
+                        <button onclick="event.stopPropagation(); quickAdd('balance_hangtag')" title="Tambah data" class="w-6 h-6 rounded-md bg-emerald-50 hover:bg-emerald-100 text-emerald-700 flex items-center justify-center transition">
+                            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div onclick="switchTab('line_balancing')" class="cursor-pointer bg-white rounded-xl border border-slate-200 p-4 shadow-2xs hover:border-amber-400 transition group">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-semibold text-slate-500">Line Balancing Issues</span>
+                        <div class="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center group-hover:scale-105 transition">
+                            <i data-lucide="git-merge" class="w-4 h-4"></i>
+                        </div>
+                    </div>
+                    <div class="mt-2 flex items-baseline gap-2">
+                        <span class="text-2xl font-extrabold text-slate-900">${rowsBalancing.length}</span>
+                        <span class="text-xs font-semibold text-amber-600">Action Plan</span>
+                    </div>
+                    <div class="mt-2 flex items-center justify-between">
+                        <span class="text-[11px] font-medium text-amber-600 flex items-center gap-1">
+                            <span>Lihat bottleneck & solusi</span> <i data-lucide="chevron-right" class="w-3 h-3"></i>
+                        </span>
+                        <button onclick="event.stopPropagation(); quickAdd('line_balancing')" title="Tambah data" class="w-6 h-6 rounded-md bg-amber-50 hover:bg-amber-100 text-amber-700 flex items-center justify-center transition">
+                            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div onclick="switchTab('defect_monitoring')" class="cursor-pointer bg-white rounded-xl border border-slate-200 p-4 shadow-2xs hover:border-rose-400 transition group">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-semibold text-slate-500">Total Defect Tercatat</span>
+                        <div class="w-8 h-8 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center group-hover:scale-105 transition">
+                            <i data-lucide="alert-triangle" class="w-4 h-4"></i>
+                        </div>
+                    </div>
+                    <div class="mt-2 flex items-baseline gap-2">
+                        <span class="text-2xl font-extrabold text-rose-600">${totalDefects}</span>
+                        <span class="text-xs font-medium text-slate-500">pcs (${rowsDefect.length} kasus)</span>
+                    </div>
+                    <div class="mt-2 flex items-center justify-between">
+                        <span class="text-[11px] font-medium text-rose-600 flex items-center gap-1">
+                            <span>Analisa operator & proses</span> <i data-lucide="chevron-right" class="w-3 h-3"></i>
+                        </span>
+                        <button onclick="event.stopPropagation(); quickAdd('defect_monitoring')" title="Tambah data" class="w-6 h-6 rounded-md bg-rose-50 hover:bg-rose-100 text-rose-700 flex items-center justify-center transition">
+                            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                        </button>
+                    </div>
+                </div>
+            `;
+
+            // Balance Hangtag Progress Bars
+            const hangtagBarsEl = document.getElementById('overview-hangtag-bars');
+            if (rowsHangtag.length === 0) {
+                hangtagBarsEl.innerHTML = `<p class="text-xs text-slate-400 py-6 text-center">Tidak ada data Balance Hangtag untuk filter ini.</p>`;
+            } else {
+                hangtagBarsEl.innerHTML = rowsHangtag.map(r => {
+                    const order = Number(r['Order QTY']) || 1;
+                    const output = Number(r['Total Output']) || 0;
+                    const balance = Number(r['Balance']) || 0;
+                    const pct = Math.min(100, Math.round((output / order) * 100));
+                    const isShortage = String(r['Remarks']).toLowerCase().includes('shortage');
+                    const barColor = balance === 0 ? 'bg-emerald-500' : (isShortage ? 'bg-rose-500' : 'bg-blue-600');
+                    const statusBadge = balance === 0
+                        ? '<span class="px-2 py-0.5 text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-md">Completed</span>'
+                        : (isShortage
+                            ? '<span class="px-2 py-0.5 text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200 rounded-md">Shortage</span>'
+                            : '<span class="px-2 py-0.5 text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200 rounded-md">On Track</span>');
+
+                    return `
+                        <div class="p-3 rounded-lg bg-slate-50 border border-slate-200/80">
+                            <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                                <div class="flex items-center gap-2">
+                                    <span class="px-2 py-0.5 text-[11px] font-bold bg-slate-800 text-white rounded">${escapeHtml(r['Line'])}</span>
+                                    <span class="text-xs font-bold text-slate-800">${escapeHtml(r['Buyer'])}</span>
+                                    <span class="text-xs text-slate-500">&bull; ${escapeHtml(r['Style'])} (${escapeHtml(r['PO#'])})</span>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    ${statusBadge}
+                                    <span class="text-xs font-bold text-slate-700">${pct}%</span>
+                                </div>
+                            </div>
+                            <div class="w-full bg-slate-200 rounded-full h-2 overflow-hidden">
+                                <div class="${barColor} h-2 rounded-full transition-all duration-500" style="width: ${pct}%"></div>
+                            </div>
+                            <div class="flex items-center justify-between mt-1.5 text-[11px] text-slate-500">
+                                <span>Output: <strong class="text-slate-700">${output.toLocaleString('id-ID')}</strong> / ${order.toLocaleString('id-ID')} pcs</span>
+                                <span>Sisa Balance: <strong class="${balance > 0 ? 'text-amber-700' : 'text-emerald-700'}">${balance.toLocaleString('id-ID')} pcs</strong> (Del: ${escapeHtml(r['Delivery Date'])})</span>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            // Top Defect Bars
+            const defectBarsEl = document.getElementById('overview-defect-bars');
+            if (rowsDefect.length === 0) {
+                defectBarsEl.innerHTML = `<p class="text-xs text-slate-400 py-6 text-center">Tidak ada data Defect untuk filter ini.</p>`;
+            } else {
+                const sortedDefects = [...rowsDefect].sort((a, b) => (Number(b['Jumlah Defect']) || 0) - (Number(a['Jumlah Defect']) || 0));
+                const maxDef = Math.max(...sortedDefects.map(d => Number(d['Jumlah Defect']) || 1), 1);
+
+                defectBarsEl.innerHTML = sortedDefects.map(d => {
+                    const qty = Number(d['Jumlah Defect']) || 0;
+                    const widthPct = Math.round((qty / maxDef) * 100);
+                    return `
+                        <div class="space-y-1">
+                            <div class="flex items-center justify-between text-xs">
+                                <div class="flex items-center gap-1.5 truncate pr-2">
+                                    <span class="px-1.5 py-0.5 text-[10px] font-bold bg-rose-100 text-rose-800 rounded">${escapeHtml(d['Line'])}</span>
+                                    <span class="font-semibold text-slate-800 truncate">${escapeHtml(d['Defect'])}</span>
+                                    <span class="text-slate-400 text-[11px] truncate">(${escapeHtml(d['Proses'])})</span>
+                                </div>
+                                <span class="font-extrabold text-rose-600 shrink-0">${qty} pcs</span>
+                            </div>
+                            <div class="w-full bg-slate-100 rounded-full h-2">
+                                <div class="bg-gradient-to-r from-rose-500 to-amber-500 h-2 rounded-full" style="width: ${widthPct}%"></div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            // Line Balancing List
+            const balancingListEl = document.getElementById('overview-balancing-list');
+            balancingListEl.innerHTML = rowsBalancing.length === 0
+                ? `<p class="text-xs text-slate-400 p-6 text-center">Tidak ada issue Line Balancing.</p>`
+                : rowsBalancing.slice(0, 4).map(r => `
+                    <div class="p-4 hover:bg-slate-50 transition">
+                        <div class="flex items-center justify-between gap-2 mb-1">
+                            <div class="flex items-center gap-2">
+                                <span class="px-2 py-0.5 text-[11px] font-bold bg-amber-100 text-amber-800 rounded">${escapeHtml(r['Line'])}</span>
+                                <span class="text-xs font-bold text-slate-800">${escapeHtml(r['Process'])}</span>
+                                <span class="text-[11px] text-slate-500">&bull; ${escapeHtml(r['Nama'])}</span>
+                            </div>
+                            <span class="text-[11px] font-bold px-2 py-0.5 bg-slate-100 text-slate-700 rounded">Out: ${escapeHtml(r['Output Module'])}/jam</span>
+                        </div>
+                        <p class="text-xs text-rose-600 font-medium mt-1">Issue: ${escapeHtml(r['Issue'])}</p>
+                        <p class="text-xs text-emerald-700 mt-0.5">Action: ${escapeHtml(r['Corrective Action'])}</p>
+                    </div>
+                `).join('');
+
+            // Attachment Evaluations List
+            const attListEl = document.getElementById('overview-attachment-list');
+            attListEl.innerHTML = rowsAtt.length === 0
+                ? `<p class="text-xs text-slate-400 p-6 text-center">Tidak ada data Attachment Monitoring.</p>`
+                : rowsAtt.slice(0, 4).map(r => {
+                    const isOk = String(r['Opini Technisi']).toLowerCase().includes('ok');
+                    const badgeCls = isOk
+                        ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                        : 'bg-amber-50 text-amber-700 border-amber-200';
+                    return `
+                        <div class="p-4 hover:bg-slate-50 transition">
+                            <div class="flex items-center justify-between gap-2 mb-1">
+                                <div class="flex items-center gap-2">
+                                    <span class="px-2 py-0.5 text-[11px] font-bold bg-cyan-100 text-cyan-800 rounded">${escapeHtml(r['Module'])}</span>
+                                    <span class="text-xs font-bold text-slate-800">${escapeHtml(r['Proses'])}</span>
+                                </div>
+                                <span class="px-2 py-0.5 text-[10px] font-bold border rounded-md ${badgeCls}">${escapeHtml(r['Opini Technisi'])}</span>
+                            </div>
+                            <div class="flex items-center gap-3 text-[11px] text-slate-600 mt-1">
+                                <span>Standar: <strong>${escapeHtml(r['Standar'])}</strong></span>
+                                <span>Pre-layout: <strong class="text-slate-500">${escapeHtml(r['Pre-layout'])}</strong></span>
+                                <span>Actual: <strong class="text-blue-700">${escapeHtml(r['Actual'])}</strong></span>
+                            </div>
+                            <p class="text-[11px] text-slate-500 mt-1 italic">"${escapeHtml(r['REMARKS'])}"</p>
+                        </div>
+                    `;
+                }).join('');
+        }
+
+        // 8. SHEET TABLE RENDERING
+        function renderSheetTable(sheetKey) {
+            const config = SHEET_CONFIG[sheetKey];
+            const filteredRows = getFilteredRows(sheetKey);
+
+            document.getElementById('sheet-title').textContent = config.title;
+            document.getElementById('sheet-subtitle').textContent = config.subtitle;
+            document.getElementById('sheet-row-count').textContent = `${filteredRows.length} Baris`;
+
+            const iconWrap = document.getElementById('sheet-header-icon');
+            iconWrap.innerHTML = `<i data-lucide="${config.icon}" class="w-5 h-5"></i>`;
+
+            renderSheetQuickStats(sheetKey, filteredRows);
+
+            const thead = document.getElementById('table-head');
+            thead.innerHTML = `
+                <tr>
+                    ${config.columns.map(col => `<th class="px-3.5 py-3 whitespace-nowrap border-b border-slate-700 bg-slate-900">${escapeHtml(col)}</th>`).join('')}
+                    <th class="px-3.5 py-3 text-right whitespace-nowrap border-b border-slate-700 bg-slate-900">Aksi</th>
+                </tr>
+            `;
+
+            const tbody = document.getElementById('table-body');
+            const emptyState = document.getElementById('table-empty-state');
+
+            if (filteredRows.length === 0) {
+                tbody.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                return;
+            }
+            emptyState.classList.add('hidden');
+
+            tbody.innerHTML = filteredRows.map((row) => {
+                const originalIndex = appData[sheetKey].indexOf(row);
+
+                const cellsHtml = config.columns.map(col => {
+                    const val = row[col] !== undefined && row[col] !== null ? row[col] : '-';
+                    return `<td class="px-3.5 py-3 align-middle">${formatCellContent(sheetKey, col, val, row)}</td>`;
+                }).join('');
+
+                return `
+                    <tr class="hover:bg-blue-50/40 transition">
+                        ${cellsHtml}
+                        <td class="px-3.5 py-3 text-right whitespace-nowrap align-middle">
+                            <div class="inline-flex items-center gap-1">
+                                <button onclick="openRowModal(${originalIndex})" title="Edit Baris"
+                                        class="p-1.5 text-slate-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition">
+                                    <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                                </button>
+                                <button onclick="deleteRow(${originalIndex})" title="Hapus Baris"
+                                        class="p-1.5 text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition">
+                                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function renderSheetQuickStats(sheetKey, rows) {
+            const container = document.getElementById('sheet-quick-stats');
+            if (sheetKey === '3d_attachment') {
+                const sumQty = rows.reduce((s, r) => s + (Number(r['Qty']) || 0), 0);
+                container.innerHTML = `<span class="px-3 py-1 text-xs font-bold bg-purple-50 text-purple-700 border border-purple-200 rounded-lg">Total Qty Request: ${sumQty} pcs</span>`;
+            } else if (sheetKey === 'attachment_monitoring') {
+                const okCount = rows.filter(r => String(r['Opini Technisi']).toLowerCase().includes('ok')).length;
+                container.innerHTML = `
+                    <span class="px-3 py-1 text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-lg">Approved: ${okCount}</span>
+                    <span class="px-3 py-1 text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200 rounded-lg">Action Needed: ${rows.length - okCount}</span>
+                `;
+            } else if (sheetKey === 'balance_hangtag') {
+                const sumOrder = rows.reduce((s, r) => s + (Number(r['Order QTY']) || 0), 0);
+                const sumOut = rows.reduce((s, r) => s + (Number(r['Total Output']) || 0), 0);
+                const sumBal = rows.reduce((s, r) => s + (Number(r['Balance']) || 0), 0);
+                container.innerHTML = `
+                    <span class="px-3 py-1 text-xs font-semibold bg-slate-100 text-slate-700 rounded-lg">Order: ${sumOrder.toLocaleString('id-ID')}</span>
+                    <span class="px-3 py-1 text-xs font-semibold bg-blue-50 text-blue-700 rounded-lg">Output: ${sumOut.toLocaleString('id-ID')}</span>
+                    <span class="px-3 py-1 text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200 rounded-lg">Balance: ${sumBal.toLocaleString('id-ID')}</span>
+                `;
+            } else if (sheetKey === 'line_balancing') {
+                const avgOut = rows.length ? Math.round(rows.reduce((s, r) => s + (Number(r['Output Module']) || 0), 0) / rows.length) : 0;
+                container.innerHTML = `<span class="px-3 py-1 text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200 rounded-lg">Rata-rata Output Module: ${avgOut} pcs/jam</span>`;
+            } else if (sheetKey === 'defect_monitoring') {
+                const sumDef = rows.reduce((s, r) => s + (Number(r['Jumlah Defect']) || 0), 0);
+                container.innerHTML = `<span class="px-3 py-1 text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200 rounded-lg">Total Defect: ${sumDef} pcs</span>`;
+            }
+        }
+
+        function formatCellContent(sheetKey, col, val, row) {
+            const strVal = String(val);
+
+            if (col === 'Line') {
+                return `<span class="inline-flex items-center px-2 py-0.5 text-xs font-bold bg-slate-800 text-white rounded-md">${escapeHtml(strVal)}</span>`;
+            }
+
+            if (col === 'No' || col === 'No.') {
+                return `<span class="font-semibold text-slate-500">${escapeHtml(strVal)}</span>`;
+            }
+
+            if (col === 'Foto') {
+                const imgUrl = strVal.startsWith('http')
+                    ? strVal
+                    : `https://placehold.co/600x400/1e293b/38bdf8?text=${encodeURIComponent(row['Proses'] || 'Attachment')}`;
+                const caption = `${row['Module'] || ''} - ${row['Proses'] || ''} (${row['Nama OP'] || ''})`;
+                return `
+                    <button onclick="openPhotoModal('${escapeAttr(imgUrl)}', '${escapeAttr(caption)}')"
+                            class="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold bg-cyan-50 hover:bg-cyan-100 text-cyan-700 border border-cyan-200 rounded-lg transition whitespace-nowrap">
+                        <i data-lucide="image" class="w-3.5 h-3.5"></i>
+                        <span>Lihat Foto</span>
+                    </button>
+                `;
+            }
+
+            if (col === 'Opini Technisi') {
+                const isOk = strVal.toLowerCase().includes('ok');
+                const cls = isOk
+                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                    : 'bg-amber-50 text-amber-700 border-amber-200';
+                return `<span class="inline-flex items-center px-2.5 py-0.5 text-xs font-bold border rounded-full whitespace-nowrap ${cls}">${escapeHtml(strVal)}</span>`;
+            }
+
+            if (sheetKey === 'balance_hangtag') {
+                if (['Order QTY', 'Prod QTY', 'QTY Per Delivery Date', 'Total Output'].includes(col)) {
+                    return `<span class="font-semibold tabular-nums">${(Number(val) || 0).toLocaleString('id-ID')}</span>`;
+                }
+                if (col === 'Balance') {
+                    const num = Number(val) || 0;
+                    const isShortage = String(row['Remarks'] || '').toLowerCase().includes('shortage');
+                    if (num === 0) {
+                        return `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-full">0 (Completed)</span>`;
+                    } else if (isShortage) {
+                        return `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200 rounded-full">${num.toLocaleString('id-ID')} (Shortage)</span>`;
+                    } else {
+                        return `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200 rounded-full">${num.toLocaleString('id-ID')}</span>`;
+                    }
+                }
+            }
+
+            if (col === 'Jumlah Defect') {
+                const num = Number(val) || 0;
+                const badgeCls = num >= 8
+                    ? 'bg-rose-100 text-rose-800 border-rose-300'
+                    : 'bg-amber-50 text-amber-800 border-amber-200';
+                return `<span class="inline-flex items-center px-2.5 py-0.5 text-xs font-extrabold border rounded-full ${badgeCls}">${num} pcs</span>`;
+            }
+
+            if (sheetKey === '3d_attachment' && col === 'Qty') {
+                return `<span class="font-bold text-purple-700 bg-purple-50 px-2.5 py-0.5 rounded-md">${escapeHtml(strVal)} pcs</span>`;
+            }
+
+            if (col === 'Issue') {
+                return `<span class="text-rose-700 font-medium block min-w-[180px]">${escapeHtml(strVal)}</span>`;
+            }
+            if (col === 'Corrective Action') {
+                return `<span class="text-emerald-800 font-medium block min-w-[180px]">${escapeHtml(strVal)}</span>`;
+            }
+
+            return `<span class="whitespace-nowrap">${escapeHtml(strVal)}</span>`;
+        }
+
+        // 9. ADD / EDIT / DELETE ROW CRUD
+        function openRowModal(editIndex) {
+            if (currentTab === 'overview') return;
+            if (typeof editIndex !== 'number') editIndex = -1;
+
+            const config = SHEET_CONFIG[currentTab];
+            const isEdit = editIndex >= 0;
+            const rows = appData[currentTab] || [];
+
+            document.getElementById('edit-row-index').value = editIndex;
+            document.getElementById('row-modal-title').textContent = isEdit
+                ? `Edit Data — ${config.sheetName}`
+                : `Tambah Data Baru — ${config.sheetName}`;
+
+            const existingRow = isEdit ? rows[editIndex] : {};
+
+            // Next running number = highest existing No + 1
+            const noKey = config.fields[0].key;
+            const maxNo = rows.reduce((m, r) => Math.max(m, Number(r[noKey]) || 0), 0);
+            const nextNo = Math.max(maxNo, rows.length) + 1;
+
+            const fieldsContainer = document.getElementById('row-form-fields');
+            fieldsContainer.innerHTML = config.fields.map(field => {
+                let defaultVal = isEdit ? (existingRow[field.key] ?? '') : '';
+                if (!isEdit && (field.key === 'No' || field.key === 'No.')) {
+                    defaultVal = nextNo;
+                }
+                if (!isEdit && field.type === 'date') {
+                    defaultVal = new Date().toISOString().split('T')[0];
+                }
+
+                const reqAttr = field.required ? 'required' : '';
+                const isWide = ['Issue', 'Corrective Action', 'REMARKS', 'Remarks', 'Jenis Attachment', 'Foto', 'Style'].includes(field.key);
+                const wrapCls = isWide ? 'sm:col-span-2' : '';
+                const reqStar = field.required ? '<span class="text-rose-500"> *</span>' : '';
+
+                if (field.type === 'line') {
+                    let optionsHtml = '';
+                    for (let i = 1; i <= 32; i++) {
+                        const code = 'B' + (i < 10 ? '0' + i : i);
+                        const sel = (defaultVal === code || (!isEdit && selectedLine === code)) ? 'selected' : '';
+                        optionsHtml += `<option value="${code}" ${sel}>${code}</option>`;
+                    }
+                    return `
+                        <div class="${wrapCls}">
+                            <label class="block text-xs font-bold text-slate-700 mb-1">${escapeHtml(field.label)}${reqStar}</label>
+                            <select name="${escapeAttr(field.key)}" ${reqAttr}
+                                    class="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none">
+                                ${optionsHtml}
+                            </select>
+                        </div>
+                    `;
+                }
+
+                if (field.type === 'select') {
+                    const opts = field.options.map(opt =>
+                        `<option value="${escapeAttr(opt)}" ${defaultVal === opt ? 'selected' : ''}>${escapeHtml(opt)}</option>`
+                    ).join('');
+                    return `
+                        <div class="${wrapCls}">
+                            <label class="block text-xs font-bold text-slate-700 mb-1">${escapeHtml(field.label)}${reqStar}</label>
+                            <select name="${escapeAttr(field.key)}" ${reqAttr}
+                                    class="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none">
+                                ${opts}
+                            </select>
+                        </div>
+                    `;
+                }
+
+                const numAttr = field.type === 'number' ? 'min="0" step="any"' : '';
+                return `
+                    <div class="${wrapCls}">
+                        <label class="block text-xs font-bold text-slate-700 mb-1">${escapeHtml(field.label)}${reqStar}</label>
+                        <input type="${field.type}" name="${escapeAttr(field.key)}" value="${escapeAttr(String(defaultVal))}" ${reqAttr} ${numAttr}
+                               class="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none">
+                    </div>
+                `;
+            }).join('');
+
+            bindAutoBalance();
+
+            const modal = document.getElementById('row-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            lucide.createIcons();
+
+            // Focus first editable field (skip the "No" field)
+            const firstInput = fieldsContainer.querySelectorAll('input, select')[1];
+            if (firstInput) setTimeout(() => firstInput.focus(), 50);
+        }
+
+        // Auto-calc Balance = Order QTY - Total Output (Balance Hangtag form only; still editable)
+        function bindAutoBalance() {
+            if (currentTab !== 'balance_hangtag') return;
+            const form = document.getElementById('row-form');
+            const orderEl = form.querySelector('[name="Order QTY"]');
+            const outEl = form.querySelector('[name="Total Output"]');
+            const balEl = form.querySelector('[name="Balance"]');
+            if (!orderEl || !outEl || !balEl) return;
+            const recalc = () => {
+                const bal = Math.max(0, (Number(orderEl.value) || 0) - (Number(outEl.value) || 0));
+                balEl.value = bal;
+            };
+            orderEl.addEventListener('input', recalc);
+            outEl.addEventListener('input', recalc);
+        }
+
+        function closeRowModal() {
+            const modal = document.getElementById('row-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function saveRowForm(event) {
+            event.preventDefault();
+            const form = event.target;
+            const formData = new FormData(form);
+            const config = SHEET_CONFIG[currentTab];
+            const editIndex = parseInt(document.getElementById('edit-row-index').value, 10);
+
+            const newRow = {};
+            config.fields.forEach(field => {
+                const rawVal = formData.get(field.key);
+                const val = rawVal === null ? '' : String(rawVal).trim();
+                newRow[field.key] = field.type === 'number' ? (Number(val) || 0) : val;
+            });
+
+            if (!Array.isArray(appData[currentTab])) appData[currentTab] = [];
+
+            if (editIndex >= 0) {
+                appData[currentTab][editIndex] = newRow;
+                showToast('Baris data berhasil diperbarui.');
+            } else {
+                appData[currentTab].push(newRow);
+                showToast('Baris data baru berhasil ditambahkan.');
+                pushRowToGoogleSheetIfConnected(config.sheetName, newRow);
+            }
+
+            saveAppData();
+            closeRowModal();
+            renderAll();
+        }
+
+        function deleteRow(index) {
+            if (index < 0 || !appData[currentTab]) return;
+            if (!confirm('Hapus baris data ini?')) return;
+            appData[currentTab].splice(index, 1);
+            saveAppData();
+            renderAll();
+            showToast('Baris data telah dihapus.');
+        }
+
+        // 10. CSV EXPORT
+        function exportCurrentCSV() {
+            const targetKey = currentTab === 'overview' ? 'balance_hangtag' : currentTab;
+            const config = SHEET_CONFIG[targetKey];
+            const rows = getFilteredRows(targetKey);
+
+            if (rows.length === 0) {
+                showToast('Tidak ada data untuk diekspor.');
+                return;
+            }
+
+            const csvLines = [];
+            csvLines.push(config.columns.map(c => `"${String(c).replace(/"/g, '""')}"`).join(','));
+
+            rows.forEach(row => {
+                const line = config.columns.map(col => {
+                    const val = row[col] !== undefined && row[col] !== null ? String(row[col]) : '';
+                    return `"${val.replace(/"/g, '""')}"`;
+                }).join(',');
+                csvLines.push(line);
+            });
+
+            const blob = new Blob(['\uFEFF' + csvLines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `HOGA_B_${config.sheetName.replace(/\s+/g, '_')}_${new Date().toISOString().slice(0, 10)}.csv`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+
+            showToast(`Berhasil mengunduh CSV (${config.sheetName}).`);
+        }
+
+        // 11. GOOGLE SHEETS LIVE SYNC
+        function openSyncModal() {
+            const modal = document.getElementById('sync-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            lucide.createIcons();
+        }
+
+        function closeSyncModal() {
+            const modal = document.getElementById('sync-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function copyAppsScriptCode() {
+            const codeText = document.getElementById('apps-script-code').textContent;
+            const textarea = document.createElement('textarea');
+            textarea.value = codeText;
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+                document.execCommand('copy');
+                showToast('Kode Google Apps Script berhasil disalin ke clipboard!');
+            } catch (err) {
+                showToast('Gagal menyalin otomatis, silakan blok & salin manual.');
+            }
+            document.body.removeChild(textarea);
+        }
+
+        async function fetchLiveGoogleSheet() {
+            const urlInput = document.getElementById('apps-script-url').value.trim();
+            const feedbackEl = document.getElementById('sync-feedback');
+            const btn = document.getElementById('btn-fetch-live');
+
+            if (!urlInput || !urlInput.startsWith('https://script.google.com/')) {
+                feedbackEl.innerHTML = `<span class="text-rose-600 font-semibold">Harap masukkan URL Google Apps Script Web App yang valid (berawalan https://script.google.com/...).</span>`;
+                return;
+            }
+
+            btn.disabled = true;
+            btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i><span>Menghubungkan...</span>`;
+            lucide.createIcons();
+
+            try {
+                const response = await fetch(urlInput);
+                const json = await response.json();
+
+                if (json.status === 'success' && json.data) {
+                    Object.keys(SHEET_CONFIG).forEach(key => {
+                        const sName = SHEET_CONFIG[key].sheetName;
+                        if (Array.isArray(json.data[sName])) {
+                            appData[key] = json.data[sName];
+                        }
+                    });
+
+                    localStorage.setItem(URL_STORAGE_KEY, urlInput);
+                    saveAppData();
+                    updateConnectionBadge(true);
+                    renderAll();
+                    feedbackEl.innerHTML = `<span class="text-emerald-700 font-semibold">Sinkronisasi berhasil! Semua 5 sheet telah diperbarui dari Google Sheets.</span>`;
+                    showToast('Data live Google Sheets berhasil dimuat!');
+                    setTimeout(closeSyncModal, 1200);
+                } else {
+                    throw new Error(json.message || 'Format respons tidak sesuai.');
+                }
+            } catch (err) {
+                console.error(err);
+                feedbackEl.innerHTML = `<span class="text-rose-600 font-semibold">Gagal menarik data: ${escapeHtml(err.message)}. Pastikan deployment Apps Script diatur ke "Anyone".</span>`;
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = `<i data-lucide="cloud-download" class="w-4 h-4"></i><span>Tarik Data Live</span>`;
+                lucide.createIcons();
+            }
+        }
+
+        async function pushRowToGoogleSheetIfConnected(sheetName, rowObj) {
+            const savedUrl = localStorage.getItem(URL_STORAGE_KEY);
+            if (!savedUrl) return;
+            try {
+                await fetch(savedUrl, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify({ sheetName, row: rowObj })
+                });
+            } catch (e) {
+                console.warn('Background push to Google Sheet skipped:', e);
+            }
+        }
+
+        function updateConnectionBadge(isConnected) {
+            const badge = document.getElementById('connection-status-badge');
+            if (isConnected) {
+                badge.className = 'sidebar-footer-info flex items-center gap-2 px-3 py-2 text-[11px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-400/25 rounded-xl';
+                badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span><span class="truncate">Live Google Sheet</span>`;
+            }
+        }
+
+        // 12. PHOTO PREVIEW MODAL
+        function openPhotoModal(imgUrl, caption) {
+            const modal = document.getElementById('photo-modal');
+            const img = document.getElementById('photo-modal-img');
+            img.src = imgUrl;
+            img.onerror = function() {
+                this.onerror = null;
+                this.src = 'https://placehold.co/600x400/0f172a/94a3b8?text=Dokumentasi+Attachment';
+            };
+            document.getElementById('photo-modal-caption').textContent = caption;
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closePhotoModal() {
+            const modal = document.getElementById('photo-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        // Close modals with Escape
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                closeRowModal();
+                closeSyncModal();
+                closePhotoModal();
+            }
+        });
+
+        // 13. UTILITIES & TOAST
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-message').textContent = msg;
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            clearTimeout(window.__toastTimer);
+            window.__toastTimer = setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 3200);
+        }
+
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        function escapeAttr(str) {
+            return String(str).replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '&quot;');
+        }
+    </script>
+</body>
+</html>
