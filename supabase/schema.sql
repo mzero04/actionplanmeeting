@@ -254,11 +254,9 @@ begin
     select tablename from pg_tables where schemaname = 'public'
       and tablename like 'sheet_%'
   ) loop
-    execute format($f$
-      create trigger update_%1$i_updated_at
-      before update on public.%1$i
+    execute 'create trigger update_' || quote_ident(table_name) || '_updated_at
+      before update on public.' || quote_ident(table_name) || '
       for each row
-      execute function public.handle_updated_at()
-    $f$, table_name);
+      execute function public.handle_updated_at()';
   end loop;
 end $$;
